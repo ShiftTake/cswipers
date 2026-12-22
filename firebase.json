@@ -13,7 +13,14 @@
       "target": "app",
       "public": "dist",
       "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+      "headers": [{ "source": "**", "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
+      ] }],
       "rewrites": [
+      { "source": "/privacy", "destination": "/privacy.html" },
+      { "source": "/privacy-policy", "destination": "/privacy.html" },
       {
         "source": "/terms",
         "destination": "/terms.html"
@@ -29,6 +36,10 @@
       {
         "source": "/adminmanagement",
         "destination": "/adminmanagement.html"
+      },
+      {
+        "source": "/api/waitlist",
+        "function": "joinWaitlist"
       },
       {
         "source": "/create-payment-intent",
@@ -157,6 +168,11 @@
       "target": "admin",
       "public": "admin-dashboard/dist",
       "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+      "headers": [{ "source": "**", "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
+      ] }],
       "rewrites": [
         {
           "source": "**",

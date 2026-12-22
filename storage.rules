@@ -6,32 +6,57 @@ service firebase.storage {
     }
 
     function isAdmin() {
-      return signedIn() && request.auth.token.email == 'nathanjohns309@gmail.com';
+      return signedIn() && (
+        request.auth.token.get('admin', false) == true ||
+        (request.auth.token.get('email_verified', false) == true &&
+          request.auth.token.get('email', '') == 'nathanjohns309@gmail.com')
+      );
+    }
+
+    function isOwnerOrAdmin(userId) {
+      return signedIn() && (request.auth.uid == userId || isAdmin());
+    }
+
+    function imageTypes() {
+      return ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
+    }
+
+    function validUpload(maxMegabytes, allowedTypes) {
+      return request.resource.size <= maxMegabytes * 1024 * 1024 &&
+        request.resource.contentType in allowedTypes;
     }
 
     match /cards/{userId}/{allPaths=**} {
       allow read: if signedIn();
-      allow write: if isAdmin() || (signedIn() && request.auth.uid == userId);
+      allow create, update: if isOwnerOrAdmin(userId) && validUpload(12, imageTypes());
+      allow delete: if isOwnerOrAdmin(userId);
     }
 
     match /club-logos/{userId}/{allPaths=**} {
       allow read: if signedIn();
-      allow write: if isAdmin() || (signedIn() && request.auth.uid == userId);
+      allow create, update: if isOwnerOrAdmin(userId) &&
+        validUpload(5, ['image/jpeg', 'image/png', 'image/webp']);
+      allow delete: if isOwnerOrAdmin(userId);
     }
 
     match /profile-images/{userId}/{allPaths=**} {
       allow read: if signedIn();
-      allow write: if isAdmin() || (signedIn() && request.auth.uid == userId && request.resource.size < 10 * 1024 * 1024);
+      allow create, update: if isOwnerOrAdmin(userId) && validUpload(10, imageTypes());
+      allow delete: if isOwnerOrAdmin(userId);
     }
 
     match /verification-docs/{userId}/{allPaths=**} {
-      allow read: if isAdmin() || (signedIn() && request.auth.uid == userId);
-      allow write: if isAdmin() || (signedIn() && request.auth.uid == userId);
+      allow read: if isOwnerOrAdmin(userId);
+      allow create, update: if isOwnerOrAdmin(userId) &&
+        validUpload(12, ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'application/pdf']);
+      allow delete: if isOwnerOrAdmin(userId);
     }
 
     match /order-evidence/{userId}/{allPaths=**} {
-      allow read: if isAdmin() || (signedIn() && request.auth.uid == userId);
-      allow write: if isAdmin() || (signedIn() && request.auth.uid == userId && request.resource.size < 25 * 1024 * 1024);
+      allow read: if isOwnerOrAdmin(userId);
+      allow create, update: if isOwnerOrAdmin(userId) &&
+        validUpload(25, ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'video/mp4', 'video/quicktime', 'video/webm']);
+      allow delete: if isOwnerOrAdmin(userId);
     }
 
     match /{allPaths=**} {

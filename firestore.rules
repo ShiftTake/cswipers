@@ -6,10 +6,7 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return signedIn() && (
-        request.auth.token.admin == true ||
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true
-      );
+      return signedIn() && request.auth.token.get('admin', false) == true;
     }
 
     function isSelf(uid) {
@@ -58,14 +55,23 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow create: if isSelf(userId);
+      allow create: if isSelf(userId) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.get('isAdmin', false) == false &&
+        (request.resource.data.get('role', 'user') == 'user' || isAdmin()) &&
+        request.resource.data.get('status', 'active') == 'active';
       allow read: if isSelf(userId) || isAdmin();
       allow update: if isSelf(userId) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isAdmin', 'role', 'status']) &&
         request.resource.data.uid == resource.data.uid &&
         request.resource.data.role == resource.data.role &&
         request.resource.data.status == resource.data.status &&
         usernameChangeAllowed();
       allow delete: if false;
+    }
+
+    match /waitlist/{entryId} {
+      allow read, write: if false;
     }
 
     match /adminLogs/{logId} {

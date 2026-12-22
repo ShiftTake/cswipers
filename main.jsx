@@ -4,26 +4,30 @@ import * as Sentry from '@sentry/react';
 import { Capacitor } from '@capacitor/core';
 import CardSwipersLanding from './CardSwipersLanding.jsx';
 import './styles.css';
+import { CONSENT_EVENT, minimizeDiagnosticEvent, optionalTelemetryAllowed } from './telemetryPolicy.mjs';
 
 const SENTRY_DSN =
   import.meta.env.VITE_SENTRY_DSN ||
   (typeof window !== 'undefined' ? window.__CARDSWIPERS_SENTRY_DSN__ : '');
 
-if (SENTRY_DSN) {
+let diagnosticsStarted = false;
+function initializeOptionalDiagnostics() {
+  if (!SENTRY_DSN || diagnosticsStarted || !optionalTelemetryAllowed()) return;
+  diagnosticsStarted = true;
   Sentry.init({
     dsn: SENTRY_DSN,
     environment: import.meta.env.MODE || 'production',
     release: 'cardswipers@1.0.0',
-    integrations: [
-      Sentry.browserTracingIntegration(),
-      Sentry.replayIntegration({
-        maskAllText: false,
-        blockAllMedia: false
-      })
-    ],
-    tracesSampleRate: 1.0,
-    replaysSessionSampleRate: 0.1,
-    replaysOnErrorSampleRate: 1.0,
+    integrations: [],
+    defaultIntegrations: false,
+    sendDefaultPii: false,
+    autoSessionTracking: false,
+    tracesSampleRate: 0,
+    replaysSessionSampleRate: 0,
+    replaysOnErrorSampleRate: 0,
+    beforeSend: (event) => optionalTelemetryAllowed() ? minimizeDiagnosticEvent(event) : null,
+    beforeSendTransaction: () => null,
+    beforeBreadcrumb: () => null,
     initialScope: {
       tags: {
         platform: Capacitor.getPlatform(),
@@ -32,6 +36,8 @@ if (SENTRY_DSN) {
     }
   });
 }
+initializeOptionalDiagnostics();
+window.addEventListener(CONSENT_EVENT, initializeOptionalDiagnostics);
 
 class StartupErrorBoundary extends React.Component {
   constructor(props) {
@@ -44,8 +50,7 @@ class StartupErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, info) {
-    console.error('CardSwipers render crash:', error, info?.componentStack);
-    Sentry.captureException(error);
+    if (optionalTelemetryAllowed()) Sentry.captureException(error);
   }
 
   render() {
@@ -54,7 +59,7 @@ class StartupErrorBoundary extends React.Component {
       <div style={{ minHeight: '100vh', background: '#000', color: '#fff', padding: '48px 20px', fontFamily: 'Inter, sans-serif' }}>
         <h1 style={{ fontSize: 20, fontWeight: 800 }}>CardSwipers hit a startup error</h1>
         <pre style={{ marginTop: 16, whiteSpace: 'pre-wrap', fontSize: 12, color: '#FCA5A5' }}>
-          {String(this.state.error?.stack || this.state.error?.message || this.state.error)}
+          Your saved data has not been erased. Reload the app to try again.
         </pre>
         <button type="button" onClick={() => window.location.reload()} style={{ marginTop: 20, padding: '12px 18px', borderRadius: 12, background: '#E11D48', color: '#fff', fontWeight: 700, border: 0 }}>
           Reload

@@ -1,5 +1,6 @@
 import { initializeApp } from 'firebase/app';
-import { getAnalytics, isSupported } from 'firebase/analytics';
+import { getAnalytics, isSupported, setAnalyticsCollectionEnabled } from 'firebase/analytics';
+import { CONSENT_EVENT, optionalTelemetryAllowed } from './telemetryPolicy.mjs';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import { Capacitor } from '@capacitor/core';
 import { initializeFirestore, memoryLocalCache, persistentLocalCache, persistentSingleTabManager } from 'firebase/firestore';
@@ -88,16 +89,19 @@ const storage = getStorage(app);
 
 let analytics = null;
 
+async function updateOptionalAnalytics() {
+  if (analytics) { setAnalyticsCollectionEnabled(analytics, optionalTelemetryAllowed()); return; }
+  if (!optionalTelemetryAllowed()) return;
+  try {
+    if (await isSupported() && optionalTelemetryAllowed()) {
+      analytics = getAnalytics(app, { config: { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false } });
+      setAnalyticsCollectionEnabled(analytics, true);
+    }
+  } catch { analytics = null; }
+}
 if (typeof window !== 'undefined') {
-  isSupported()
-    .then((supported) => {
-      if (supported) {
-        analytics = getAnalytics(app);
-      }
-    })
-    .catch(() => {
-      analytics = null;
-    });
+  void updateOptionalAnalytics();
+  window.addEventListener(CONSENT_EVENT, updateOptionalAnalytics);
 }
 
 export { app, appCheck, analytics, db, auth, storage };

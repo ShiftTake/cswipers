@@ -1,0 +1,13 @@
+{
+  "name": "csbankroll-native",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@capacitor-firebase/authentication": "^8.7.0",
+    "@capacitor/core": "^8.4.1",
+    "@capacitor/filesystem": "^8.1.7",
+    "@capacitor/share": "^8.0.4",
+    "@revenuecat/purchases-capacitor": "^15.4.0",
+    "@capacitor/ios": "^8.4.1"
+  }
+}

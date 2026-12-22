@@ -1,10 +1,12 @@
 const crypto = require('crypto');
 const admin = require('firebase-admin');
+const { FieldValue, Timestamp, getFirestore } = require('firebase-admin/firestore');
 const { onRequest } = require('firebase-functions/v2/https');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { onDocumentCreated, onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { defineSecret } = require('firebase-functions/params');
 const { validateClubMemberUpdate } = require('./clubRoles');
+const { enforceRateLimit } = require('./rateLimiter');
 const {
   buildPayoutPlan,
   calculateTransactionAmounts,
@@ -18,7 +20,7 @@ let db = null;
 
 function getDb() {
   if (!db) {
-    db = admin.firestore();
+    db = getFirestore();
   }
 
   return db;
@@ -136,6 +138,60 @@ function normalizeCurrency(value) {
   return currency;
 }
 
+exports.joinWaitlist = onRequest(async (req, res) => {
+  setCorsHeaders(res);
+  if (assertMethod(req, ['POST']) === 'options') return res.status(204).send('');
+  if (req.method !== 'POST') return sendJson(res, 405, { error: 'Method not allowed.' });
+
+  try {
+    enforceRateLimit(req, null, { capacity: 5, refillPerSecond: 1 / 60 });
+    const name = String(req.body?.name || '').trim();
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const collectingFocus = String(req.body?.collectingFocus || '').trim();
+    const lookingFor = String(req.body?.lookingFor || '').trim();
+    const website = String(req.body?.website || '').trim();
+
+    if (website) return sendJson(res, 200, { ok: true });
+    if (req.body?.launchConsent !== true) return sendJson(res, 400, { error: 'Consent to launch updates is required to join this update list.' });
+    if (name.length < 2 || name.length > 100) return sendJson(res, 400, { error: 'Enter a name between 2 and 100 characters.' });
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return sendJson(res, 400, { error: 'Enter a valid email address.' });
+    }
+    if (!['sports', 'tcg', 'both', 'other'].includes(collectingFocus)) {
+      return sendJson(res, 400, { error: 'Choose a valid collecting category.' });
+    }
+    if (!['trading', 'buying', 'selling', 'all'].includes(lookingFor)) {
+      return sendJson(res, 400, { error: 'Choose a valid area of interest.' });
+    }
+
+    const entryId = crypto.createHash('sha256').update(email).digest('hex');
+    try {
+      await getDb().collection('waitlist').doc(entryId).create({
+        name,
+        email,
+        collectingFocus,
+        lookingFor,
+        source: 'web_landing',
+        launchConsent: true,
+        consentVersion: 'launch-updates-2026-12-22',
+        consentText: 'I want CardSwipers launch and product-update emails.',
+        consentRecordedAt: FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp()
+      });
+    } catch (error) {
+      if (error.code !== 6 && error.code !== 'already-exists') throw error;
+    }
+
+    return sendJson(res, 200, { ok: true });
+  } catch (error) {
+    console.error('joinWaitlist failed:', error);
+    const statusCode = Number(error.statusCode) || 500;
+    return sendJson(res, statusCode, {
+      error: statusCode === 429 ? 'Too many requests. Please try again later.' : 'Could not join the waitlist. Please try again.'
+    });
+  }
+});
+
 function buildOrderId(value) {
   const cleaned = String(value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
   if (cleaned) {
@@ -233,16 +289,16 @@ function transferIdempotencyKey(orderId, payoutType) {
 }
 
 function nowTimestamp() {
-  return admin.firestore.Timestamp.now();
+  return Timestamp.now();
 }
 
 function serverTimestamp() {
-  return admin.firestore.FieldValue.serverTimestamp();
+  return FieldValue.serverTimestamp();
 }
 
 function addMilliseconds(timestamp, milliseconds) {
   const date = timestamp?.toDate?.() || timestamp;
-  return admin.firestore.Timestamp.fromMillis(new Date(date).getTime() + milliseconds);
+  return Timestamp.fromMillis(new Date(date).getTime() + milliseconds);
 }
 
 function getBearerToken(req) {
@@ -260,7 +316,7 @@ async function requireAuth(req) {
     throw new Error('Missing bearer token.');
   }
 
-  return getAuth().verifyIdToken(token);
+  return getAuth().verifyIdToken(token, true);
 }
 
 function getAdminEmails() {
@@ -279,9 +335,6 @@ function hasAdminRole(decodedToken) {
 async function requireAdmin(req) {
   const decodedToken = await requireAuth(req);
   if (hasAdminRole(decodedToken)) return decodedToken;
-
-  const profile = await getUserProfile(decodedToken.uid);
-  if (profile?.isAdmin === true) return decodedToken;
 
   throw new Error('Admin access required.');
 }
@@ -1942,8 +1995,8 @@ function advanceTable(table, nowMs) {
     round,
     orbit,
     activeDealId: null,
-    turnStartedAt: admin.firestore.Timestamp.fromMillis(nowMs),
-    turnExpiresAt: admin.firestore.Timestamp.fromMillis(nowMs + TRADE_NIGHT_VENDOR_TURN_MS)
+    turnStartedAt: Timestamp.fromMillis(nowMs),
+    turnExpiresAt: Timestamp.fromMillis(nowMs + TRADE_NIGHT_VENDOR_TURN_MS)
   };
 }
 
@@ -1956,8 +2009,8 @@ function removeSeatFromTable(table, uid, nowMs) {
   const next = { ...table, seats: nextSeats };
   const resetTurn = {
     activeDealId: null,
-    turnStartedAt: admin.firestore.Timestamp.fromMillis(nowMs),
-    turnExpiresAt: admin.firestore.Timestamp.fromMillis(nowMs + TRADE_NIGHT_VENDOR_TURN_MS)
+    turnStartedAt: Timestamp.fromMillis(nowMs),
+    turnExpiresAt: Timestamp.fromMillis(nowMs + TRADE_NIGHT_VENDOR_TURN_MS)
   };
   if (!nextSeats.length) return { table: { ...next, dealerSeat: 0, targetOffset: 1, ...resetTurn }, affectedTurn: true };
 
@@ -2027,8 +2080,8 @@ exports.tradeNightTableAction = onRequest(async (req, res) => {
             round: 1,
             orbit: 1,
             activeDealId: null,
-            turnStartedAt: admin.firestore.Timestamp.fromMillis(nowMs),
-            turnExpiresAt: admin.firestore.Timestamp.fromMillis(nowMs + TRADE_NIGHT_VENDOR_TURN_MS)
+            turnStartedAt: Timestamp.fromMillis(nowMs),
+            turnExpiresAt: Timestamp.fromMillis(nowMs + TRADE_NIGHT_VENDOR_TURN_MS)
           },
           updatedAt: serverTimestamp()
         });
@@ -2095,9 +2148,9 @@ exports.tradeNightTableAction = onRequest(async (req, res) => {
         recipientCards: pickCards(recipientRegSnap, recipientCardIds),
         note,
         proposedByUid: user.uid,
-        proposedAt: admin.firestore.Timestamp.fromMillis(nowMs)
+        proposedAt: Timestamp.fromMillis(nowMs)
       };
-      const expiresAt = admin.firestore.Timestamp.fromMillis(nowMs + TRADE_NIGHT_OFFER_MS);
+      const expiresAt = Timestamp.fromMillis(nowMs + TRADE_NIGHT_OFFER_MS);
 
       if (deal && deal.status === 'pending') {
         if (deal.awaitingUid !== user.uid) throw new Error('It is not your turn to respond.');
@@ -2106,7 +2159,7 @@ exports.tradeNightTableAction = onRequest(async (req, res) => {
           ...terms,
           awaitingUid: user.uid === deal.vendorUid ? deal.recipientUid : deal.vendorUid,
           counterCount: Number(deal.counterCount || 0) + 1,
-          history: admin.firestore.FieldValue.arrayUnion({ vendorCardIds, recipientCardIds, note, proposedByUid: user.uid, proposedAt: terms.proposedAt, type: 'counter' }),
+          history: FieldValue.arrayUnion({ vendorCardIds, recipientCardIds, note, proposedByUid: user.uid, proposedAt: terms.proposedAt, type: 'counter' }),
           expiresAt,
           updatedAt: serverTimestamp()
         });
@@ -2199,7 +2252,7 @@ exports.tradeNightBootVote = onRequest(async (req, res) => {
       }
       transaction.update(eventRef, {
         table: nextTable,
-        bootedUids: admin.firestore.FieldValue.arrayUnion(targetUid),
+        bootedUids: FieldValue.arrayUnion(targetUid),
         updatedAt: serverTimestamp()
       });
       if (targetRegSnap.exists) {
@@ -2415,7 +2468,7 @@ exports.leaveClub = onRequest(async (req, res) => {
 });
 
 exports.autoRefundUnshippedOrders = onSchedule({ schedule: 'every 15 minutes', secrets: [stripeSecret] }, async () => {
-  const cutoff = admin.firestore.Timestamp.fromMillis(Date.now() - 5 * 24 * 60 * 60 * 1000);
+  const cutoff = Timestamp.fromMillis(Date.now() - 5 * 24 * 60 * 60 * 1000);
   const snapshot = await db.collection(ORDERS_COLLECTION).where('status', '==', 'payment_held').limit(200).get();
 
   for (const docSnap of snapshot.docs) {
@@ -2460,7 +2513,7 @@ exports.resolveDisputedOrders = onSchedule({ schedule: 'every 15 minutes', secre
           notifyUser(order.seller_user_id, 'order_refunded', 'The order was refunded because no carrier scan appeared after seven days.', { orderId })
         ]);
       } else if (category.includes('counterfeit') || category.includes('incorrect') || category.includes('condition') || category.includes('fake')) {
-        const returnDueAt = admin.firestore.Timestamp.fromMillis(Date.now() + 4 * 24 * 60 * 60 * 1000);
+        const returnDueAt = Timestamp.fromMillis(Date.now() + 4 * 24 * 60 * 60 * 1000);
         const certification = await validateCardCertification(order);
         await docSnap.ref.set({ certification_lookup_status: certification.status, certification_lookup_result: certification, return_tracking_due_at: order.return_tracking_due_at || returnDueAt, updated_at: serverTimestamp() }, { merge: true });
       }
@@ -2497,3 +2550,4 @@ exports.releaseSellerFunds = exports.acceptDelivery;
 exports.stripeCreateCheckoutSession = exports.createOrderPaymentIntent;
 exports.stripeCreatePortalSession = exports.createSellerPayoutAccount;
 exports.stripeWebhook = exports.stripeEscrowWebhook;
+exports.bankrollApi = require('./bankrollApi').bankrollApi;

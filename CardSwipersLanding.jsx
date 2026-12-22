@@ -44,6 +44,7 @@ import authBackdropImage from './ChatGPT Image Jul 15, 2026, 06_36_52 PM.png';
 import heroCards from './ChatGPT Image Jun 22, 2026, 07_46_56 AM.png';
 import AdminPanel from './Admin';
 import TermsOfService from './TermsOfService.jsx';
+import { DisclosureFooter, PrivacyModal, SafetyResources } from './ComplianceDisclosures.jsx';
 import BinderManager from './BinderManager.jsx';
 import { normalizeBinders } from './binderModel.mjs';
 import PublicClubDiscover from './PublicClubDiscover.jsx';
@@ -990,6 +991,13 @@ export default function CardSwipersLanding() {
   const [showStartupSplash, setShowStartupSplash] = useState(isNativeApp);
   const [authError, setAuthError] = useState('');
   const [authInfo, setAuthInfo] = useState('');
+  const [waitlistForm, setWaitlistForm] = useState({
+    name: '',
+    email: '',
+    collectingFocus: 'sports',
+    lookingFor: 'trading'
+  });
+  const [waitlistStatus, setWaitlistStatus] = useState({ state: 'idle', message: '' });
   const [isAuthSubmitting, setIsAuthSubmitting] = useState(false);
   const [isSendingReset, setIsSendingReset] = useState(false);
   const [isGoogleRedirecting, setIsGoogleRedirecting] = useState(false);
@@ -1692,7 +1700,7 @@ export default function CardSwipersLanding() {
           verificationStatus: 'unverified',
           sellerVerificationStatus: 'unverified',
           status: 'active',
-          role: declaredAdmin ? 'admin' : 'user',
+          role: 'user',
           tos_accepted: false,
           tos_accepted_at: null,
           tos_version_accepted: null,
@@ -5768,6 +5776,38 @@ export default function CardSwipersLanding() {
     scroll();
   };
 
+  const handleWaitlistClick = () => {
+    const scroll = () => document.getElementById('waitlist')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (currentTab !== 'landing') {
+      setCurrentTab('landing');
+      window.setTimeout(scroll, 50);
+      return;
+    }
+    scroll();
+  };
+
+  const handleWaitlistSubmit = async (event) => {
+    event.preventDefault();
+    if (!event.currentTarget.elements.launchConsent?.checked) { setWaitlistStatus({ state: 'error', message: 'Choose whether to receive launch updates before joining.' }); return; }
+    setWaitlistStatus({ state: 'submitting', message: '' });
+    try {
+      const response = await fetch('/api/waitlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...waitlistForm,
+          launchConsent: true,
+          website: event.currentTarget.elements.website.value
+        })
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || 'Could not join the waitlist. Please try again.');
+      setWaitlistStatus({ state: 'success', message: 'You’re on the list. We’ll be in touch when there’s news to share.' });
+    } catch (error) {
+      setWaitlistStatus({ state: 'error', message: error.message || 'Could not join the waitlist. Please try again.' });
+    }
+  };
+
   const isLandingScreen = currentTab === 'landing';
   const isAuthScreen = currentTab === 'auth';
   const isCreateClubScreen = currentTab === 'create-club';
@@ -5982,6 +6022,7 @@ export default function CardSwipersLanding() {
               <>
                 <nav className="hidden md:flex items-center gap-8 mr-8 text-sm text-neutral-300">
                   <button type="button" onClick={handleHowItWorksClick} className="hover:text-white transition-colors">How It Works</button>
+                  <button type="button" onClick={handleWaitlistClick} className="hover:text-white transition-colors">Join Waitlist</button>
                 </nav>
                 {!isAuthenticated ? (
                   <div className="flex items-center gap-5">
@@ -6195,13 +6236,13 @@ export default function CardSwipersLanding() {
                   <div className="relative rounded-3xl overflow-hidden border border-white/[0.07] shadow-[0_32px_80px_rgba(0,0,0,0.6)]">
                     <img
                       src={heroCards}
-                      alt="CardSwipers marketplace preview"
+                      alt="Illustrative card collection artwork, not live marketplace listings"
                       className="w-full object-cover"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0F1117]/60 via-transparent to-transparent" />
                     <div className="absolute bottom-5 left-1/2 -translate-x-1/2 text-center px-4">
                       <p className="text-xs text-white/50 tracking-widest uppercase font-medium">
-                        Live Marketplace Preview
+                        Illustrative Marketplace Artwork
                       </p>
                     </div>
                   </div>
@@ -6268,14 +6309,101 @@ export default function CardSwipersLanding() {
               </div>
             </section>
 
+            <section id="waitlist" className="max-w-5xl mx-auto mt-16 py-12 sm:py-16 border-y border-white/10 scroll-mt-28">
+              <div className="grid gap-10 md:grid-cols-[0.9fr_1.1fr] md:items-center">
+                <div>
+                  <p className="text-[#F5C542] text-[12px] tracking-[0.18em] uppercase font-semibold">Early Access</p>
+                  <h2 className="text-3xl sm:text-4xl font-bold text-[#F8F8F8] mt-4">Be first in the trade.</h2>
+                  <p className="text-neutral-300 mt-4 max-w-md leading-relaxed">
+                    Join the CardSwipers waitlist for launch updates tailored to what you collect and how you trade.
+                  </p>
+                </div>
+
+                {waitlistStatus.state === 'success' ? (
+                  <div className="border border-emerald-400/30 bg-emerald-400/[0.07] p-6 sm:p-8" role="status">
+                    <p className="text-emerald-300 text-sm font-semibold">You’re on the list</p>
+                    <p className="text-white mt-2">{waitlistStatus.message}</p>
+                  </div>
+                ) : (
+                  <form onSubmit={handleWaitlistSubmit} className="grid gap-4 sm:grid-cols-2">
+                    <label className="grid gap-2 text-sm text-neutral-200">
+                      Name
+                      <input
+                        type="text"
+                        autoComplete="name"
+                        maxLength={100}
+                        required
+                        value={waitlistForm.name}
+                        onChange={(event) => setWaitlistForm({ ...waitlistForm, name: event.target.value })}
+                        className="h-12 min-w-0 border border-white/15 bg-white/[0.05] px-3 text-white outline-none focus:border-[#F5C542]"
+                      />
+                    </label>
+                    <label className="grid gap-2 text-sm text-neutral-200">
+                      Email
+                      <input
+                        type="email"
+                        autoComplete="email"
+                        maxLength={254}
+                        required
+                        value={waitlistForm.email}
+                        onChange={(event) => setWaitlistForm({ ...waitlistForm, email: event.target.value })}
+                        className="h-12 min-w-0 border border-white/15 bg-white/[0.05] px-3 text-white outline-none focus:border-[#F5C542]"
+                      />
+                    </label>
+                    <label className="grid gap-2 text-sm text-neutral-200">
+                      What do you collect?
+                      <select
+                        value={waitlistForm.collectingFocus}
+                        onChange={(event) => setWaitlistForm({ ...waitlistForm, collectingFocus: event.target.value })}
+                        className="h-12 min-w-0 border border-white/15 bg-[#151515] px-3 text-white outline-none focus:border-[#F5C542]"
+                      >
+                        <option value="sports">Sports cards</option>
+                        <option value="tcg">Pokémon / TCG</option>
+                        <option value="both">Both</option>
+                        <option value="other">Other</option>
+                      </select>
+                    </label>
+                    <label className="grid gap-2 text-sm text-neutral-200">
+                      What brings you here?
+                      <select
+                        value={waitlistForm.lookingFor}
+                        onChange={(event) => setWaitlistForm({ ...waitlistForm, lookingFor: event.target.value })}
+                        className="h-12 min-w-0 border border-white/15 bg-[#151515] px-3 text-white outline-none focus:border-[#F5C542]"
+                      >
+                        <option value="trading">Trading</option>
+                        <option value="buying">Buying</option>
+                        <option value="selling">Selling</option>
+                        <option value="all">A bit of everything</option>
+                      </select>
+                    </label>
+                    <input name="website" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[10000px]" />
+                    <label className="sm:col-span-2 flex items-start gap-3 text-xs text-neutral-300"><input type="checkbox" name="launchConsent" required className="mt-1 h-4 w-4" />I want CardSwipers launch and product-update emails. This is separate from optional analytics. Contact support to withdraw; an automated unsubscribe workflow still requires deployment verification.</label>
+                    <div className="sm:col-span-2 flex flex-col sm:flex-row sm:items-center gap-4 sm:justify-between pt-1">
+                      <p className="text-xs text-neutral-400 max-w-sm">Your name, email and collecting preferences go to our waitlist service for requested updates and abuse prevention. <a href="/privacy.html" target="_blank" rel="noreferrer" className="underline">Privacy and data choices</a></p>
+                      <button
+                        type="submit"
+                        disabled={waitlistStatus.state === 'submitting'}
+                        className="h-12 shrink-0 bg-[#F5C542] px-6 text-sm font-bold text-black transition-colors hover:bg-[#ffda63] disabled:cursor-wait disabled:opacity-60"
+                      >
+                        {waitlistStatus.state === 'submitting' ? 'Joining...' : 'Join the waitlist'}
+                      </button>
+                    </div>
+                    {waitlistStatus.state === 'error' && (
+                      <p className="sm:col-span-2 text-sm text-rose-300" role="alert">{waitlistStatus.message}</p>
+                    )}
+                  </form>
+                )}
+              </div>
+            </section>
+
             <section id="how-it-works" className="max-w-5xl mx-auto pt-20 pb-10 scroll-mt-28">
               <div className="text-center">
                 <p className="text-[#F5C542] text-[12px] tracking-[0.18em] uppercase font-semibold">How It Works</p>
                 <h2 className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#F8F8F8] mt-4">
-                  Three steps to your next great trade.
+                  Three steps to exploring a trade.
                 </h2>
                 <p className="text-neutral-300 mt-4 max-w-2xl mx-auto">
-                  CardSwipers helps collectors discover each other quickly, verify intent, and close higher-quality deals.
+                  Discover other collectors, discuss trade details, and review offers. Availability, card values, and outcomes vary.
                 </p>
               </div>
 
@@ -6291,12 +6419,12 @@ export default function CardSwipersLanding() {
                   <p className="text-[#F5C542] text-xs font-semibold tracking-widest">02</p>
                   <h3 className="text-lg font-semibold mt-3">Chat Instantly</h3>
                   <p className="text-sm text-neutral-300 mt-2 leading-relaxed">
-                    Start direct trade conversations with matched collectors and align on details in minutes.
+                    Start direct trade conversations with matched collectors and discuss the details at your own pace.
                   </p>
                 </div>
                 <div className="bg-white/[0.03] border border-white/[0.08] rounded-2xl p-6 text-left">
                   <p className="text-[#F5C542] text-xs font-semibold tracking-widest">03</p>
-                  <h3 className="text-lg font-semibold mt-3">Close Better Deals</h3>
+                  <h3 className="text-lg font-semibold mt-3">Review Your Options</h3>
                   <p className="text-sm text-neutral-300 mt-2 leading-relaxed">
                     Compare offers, review binders, and execute trades confidently with transparent collector context.
                   </p>
@@ -6326,6 +6454,7 @@ export default function CardSwipersLanding() {
                   Privacy Policy
                 </button>
                 <p className="text-[10px] text-neutral-400 mt-2">© 2026 CardSwipers. All rights reserved.</p>
+                <DisclosureFooter />
               </div>
             </section>
           </div>
@@ -7836,6 +7965,8 @@ export default function CardSwipersLanding() {
                           {clubMessageBusy ? 'Sending...' : 'Send'}
                         </button>
                       </div>
+                      <p className="cs-ai-notice">Club messages are shared with members and are not continuously monitored for emergencies. Use reports for platform moderation, not urgent help.</p>
+                      <SafetyResources compact />
                     </section>
 
                     <section className={clubRoomTab === 'tradenight' ? 'space-y-3 border-b border-white/10 py-3' : 'hidden'}>
@@ -8383,7 +8514,7 @@ export default function CardSwipersLanding() {
                   <div>
                     <h3 className="text-base font-bold text-rose-200">Account Safety & Data Privacy</h3>
                     <p className="mt-1 text-xs text-white/65">
-                      Review marketplace agreements, privacy policies, or permanently delete your account, trading binder, and associated user data in compliance with Apple App Store Guideline 5.1.1(v).
+                      Review marketplace agreements and privacy disclosures, or request account deletion. Provider records, backups and uploaded files may have separate retention requirements; deleting an account does not cancel billing.
                     </p>
                   </div>
                 </div>
@@ -8412,6 +8543,7 @@ export default function CardSwipersLanding() {
                   </button>
                 </div>
               </section>
+              <DisclosureFooter compact />
             </div>
           </div>
         )}
@@ -8904,8 +9036,10 @@ export default function CardSwipersLanding() {
                   )}
                 </div>
 
+                <p className="cs-ai-notice">These are messages between collectors, not AI or emergency support. Do not send passwords, payment-card details or identity documents. Messages are not continuously monitored.</p>
+                <SafetyResources compact />
                 <div className="flex gap-2">
-                    <input
+                  <input
                     type="text"
                     placeholder="Type a trade offer..."
                     value={chatDraft}
@@ -9536,30 +9670,7 @@ export default function CardSwipersLanding() {
       </footer>
       )}
 
-      {showPrivacyPolicy && (
-        <div className="fixed inset-0 bg-black/70 z-[60] flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-white text-neutral-900 rounded-2xl p-5 space-y-3 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-red-700">Privacy Policy</h2>
-              <button
-                type="button"
-                onClick={() => setShowPrivacyPolicy(false)}
-                className="text-sm font-semibold text-neutral-500 hover:text-neutral-900"
-              >
-                Close
-              </button>
-            </div>
-            <p className="text-sm leading-relaxed">
-              CardSwipers collects account details, trade listings, and in-app messages to operate the platform.
-              We do not sell your personal information. Data is used only for authentication, matching, and product
-              improvement.
-            </p>
-            <p className="text-sm leading-relaxed">
-              By continuing, you agree to data processing required for account security and trade functionality.
-            </p>
-          </div>
-        </div>
-      )}
+      {showPrivacyPolicy && <PrivacyModal onClose={() => setShowPrivacyPolicy(false)} />}
 
       {showHelp && (
         <div className="fixed inset-0 bg-black/70 z-[60] flex items-center justify-center p-4">

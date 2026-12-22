@@ -47,6 +47,11 @@ function createBackend(seed = {}) {
     process: { env: {} },
     require: (name) => {
       if (name === 'firebase-admin') return { initializeApp() {}, firestore, auth: () => ({ verifyIdToken: async (uid) => ({ uid, email: `${uid}@example.test` }) }) };
+      if (name === 'firebase-admin/firestore') return {
+        FieldValue: firestore.FieldValue,
+        Timestamp: firestore.Timestamp,
+        getFirestore: () => database
+      };
       if (name === 'firebase-functions/v2/https') return { onRequest: wrap };
       if (name === 'firebase-functions/v2/scheduler') return { onSchedule: wrap };
       if (name === 'firebase-functions/v2/firestore') return { onDocumentCreated: wrap, onDocumentWritten: wrap };

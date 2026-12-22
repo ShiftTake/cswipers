@@ -1,0 +1,22 @@
+{
+  "appId": "com.cardswipers.csbankroll",
+  "appName": "CSBankroll",
+  "webDir": "../dist-csbankroll",
+  "backgroundColor": "#080808",
+  "loggingBehavior": "debug",
+  "includePlugins": ["@capacitor/filesystem", "@capacitor/share", "@revenuecat/purchases-capacitor", "@capacitor-firebase/authentication"],
+  "plugins": {
+    "FirebaseAuthentication": { "skipNativeAuth": true, "providers": ["apple.com", "google.com", "phone"] }
+  },
+  "experimental": {
+    "ios": {
+      "spm": {
+        "swiftToolsVersion": "6.1",
+        "packageOptions": { "@capacitor-firebase/authentication": { "symlink": true } },
+        "packageTraits": { "@capacitor-firebase/authentication": ["Google"] }
+      }
+    }
+  },
+  "ios": { "webContentsDebuggingEnabled": false },
+  "server": { "iosScheme": "capacitor" }
+}

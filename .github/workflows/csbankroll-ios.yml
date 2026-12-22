@@ -1,0 +1,74 @@
+name: CSBankroll iOS
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'CSBankroll.jsx'
+      - 'BankrollPortfolio.jsx'
+      - 'BankrollPortfolioDetails.jsx'
+      - 'BankrollStartupBoundary.jsx'
+      - 'BankrollAccounts.jsx'
+      - 'BankrollSignIn.jsx'
+      - 'ComplianceDisclosures.jsx'
+      - 'compliance*'
+      - 'telemetryPolicy*'
+      - 'privacy*'
+      - 'functions/bankroll*'
+      - 'image (3).png'
+      - 'bankroll*'
+      - 'csbankroll/**'
+      - 'scripts/*CSBankroll*'
+      - 'assets/**'
+      - 'vite.config.js'
+      - 'index.html'
+      - 'package*.json'
+      - '.github/workflows/csbankroll-ios.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  simulator-build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - run: npm ci --no-audit --no-fund
+      - run: npm run compliance:test
+      - run: npm run csbankroll:ios:prepare
+        env:
+          CSBANKROLL_BUILD_NUMBER: ${{ github.run_number }}
+          BANKROLL_GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.BANKROLL_GOOGLE_SERVICE_INFO_PLIST }}
+          VITE_BANKROLL_FIREBASE_API_KEY: ${{ vars.VITE_BANKROLL_FIREBASE_API_KEY }}
+          VITE_BANKROLL_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_BANKROLL_FIREBASE_AUTH_DOMAIN }}
+          VITE_BANKROLL_FIREBASE_PROJECT_ID: ${{ vars.VITE_BANKROLL_FIREBASE_PROJECT_ID }}
+          VITE_BANKROLL_FIREBASE_APP_ID: ${{ vars.VITE_BANKROLL_FIREBASE_APP_ID }}
+          VITE_BANKROLL_API_URL: ${{ vars.VITE_BANKROLL_API_URL }}
+          VITE_BANKROLL_REVENUECAT_IOS_KEY: ${{ vars.VITE_BANKROLL_REVENUECAT_IOS_KEY }}
+          VITE_BANKROLL_PREMIUM_ENTITLEMENT: premium
+          VITE_BANKROLL_PRIVACY_URL: ${{ vars.VITE_BANKROLL_PRIVACY_URL }}
+      - name: Build iOS simulator app
+        run: xcodebuild -project csbankroll/ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build-csbankroll CODE_SIGNING_ALLOWED=NO build
+      - name: Compile Release for physical iOS devices
+        run: xcodebuild -project csbankroll/ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build-csbankroll-device CODE_SIGNING_ALLOWED=NO build
+      - name: Verify the shipped privacy manifest
+        run: |
+          test -f build-csbankroll-device/Build/Products/Release-iphoneos/App.app/PrivacyInfo.xcprivacy
+          plutil -lint build-csbankroll-device/Build/Products/Release-iphoneos/App.app/PrivacyInfo.xcprivacy
+      - name: Package the simulator app with executable permissions
+        run: ditto -c -k --sequesterRsrc --keepParent build-csbankroll/Build/Products/Debug-iphonesimulator/App.app build-csbankroll/CSBankroll-simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: csbankroll-ios-simulator
+          path: build-csbankroll/CSBankroll-simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: csbankroll-web
+          path: dist-csbankroll
