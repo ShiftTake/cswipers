@@ -6023,6 +6023,7 @@ export default function CardSwipersLanding() {
                 <nav className="hidden md:flex items-center gap-8 mr-8 text-sm text-neutral-300">
                   <button type="button" onClick={handleHowItWorksClick} className="hover:text-white transition-colors">How It Works</button>
                   <button type="button" onClick={handleWaitlistClick} className="hover:text-white transition-colors">Join Waitlist</button>
+                  <button type="button" onClick={() => setShowPrivacyPolicy(true)} className="hover:text-white transition-colors">Privacy & Disclosures</button>
                 </nav>
                 {!isAuthenticated ? (
                   <div className="flex items-center gap-5">
@@ -6224,6 +6225,7 @@ export default function CardSwipersLanding() {
         <div className={`${isAuthScreen || isCreateClubScreen ? 'h-full' : 'max-w-6xl mx-auto'} w-full max-w-full flex flex-col min-h-0 overflow-x-hidden`}>
         {currentTab === 'landing' && (
           <div className="w-full px-4 py-16 sm:py-24">
+            <div className="cs-landing-privacy"><button type="button" onClick={() => setShowPrivacyPolicy(true)}>Privacy, AI and data disclosures</button><span>Optional analytics require your choice.</span></div>
             <section className="min-h-[calc(100vh-130px)] flex flex-col justify-center items-center text-center">
               <div className="w-full max-w-5xl">
                 <p className="text-[#F5C542] text-[13px] tracking-[0.18em] uppercase font-semibold">
@@ -6454,7 +6456,7 @@ export default function CardSwipersLanding() {
                   Privacy Policy
                 </button>
                 <p className="text-[10px] text-neutral-400 mt-2">© 2026 CardSwipers. All rights reserved.</p>
-                <DisclosureFooter />
+                <DisclosureFooter marketplace />
               </div>
             </section>
           </div>
@@ -8543,7 +8545,7 @@ export default function CardSwipersLanding() {
                   </button>
                 </div>
               </section>
-              <DisclosureFooter compact />
+              <DisclosureFooter compact marketplace />
             </div>
           </div>
         )}
