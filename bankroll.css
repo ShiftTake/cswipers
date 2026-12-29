@@ -265,3 +265,6 @@ select option { background: #181818; color: #fff; }
   .br-dialog { padding: 18px; }
 }
 @media (prefers-reduced-motion: no-preference) { .br-empty-art { animation: br-arrive .6s ease-out both; } @keyframes br-arrive { from { opacity: 0; transform: translateY(12px) rotate(0); } to { opacity: 1; transform: translateY(0) rotate(-7deg); } } }
+.br-binder-actions { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 14px; }
+.br-danger-action { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #713344; border-radius: 6px; background: #221116; color: #fda4af; padding: 10px 12px; font-size: 12px; }
+.br-card-details > .br-danger-action { margin-top: 10px; }

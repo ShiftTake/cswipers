@@ -33,3 +33,15 @@ test('custom chart returns an empty path for no history', () => {
   assert.equal(geometry.linePath, '');
   assert.equal(geometry.areaPath, '');
 });
+
+test('custom chart spaces dated points by elapsed time', () => {
+  const geometry = createCustomChartGeometry([
+    { date: '2026-12-01T00:00:00Z', value: 1000 },
+    { date: '2026-12-02T00:00:00Z', value: 1100 },
+    { date: '2026-12-21T00:00:00Z', value: 1200 },
+  ]);
+
+  assert.equal(geometry.coordinates[0].x, 12);
+  assert.ok(geometry.coordinates[1].x < 100);
+  assert.equal(geometry.coordinates[2].x, 788);
+});

@@ -42,6 +42,29 @@ export function summarize(book, binderId) {
   };
 }
 
+export function renameBinder(book, binderId, name) {
+  const clean = String(name).trim();
+  if (!clean) throw new Error('Enter a binder name.');
+  if (!book.binders.some((binder) => binder.id === binderId)) throw new Error('Binder not found.');
+  return { ...book, binders: book.binders.map((binder) => binder.id === binderId ? { ...binder, name: clean } : binder) };
+}
+
+export function removeBinder(book, binderId) {
+  if (book.cards.some((card) => card.binderId === binderId)) throw new Error('Move or delete the cards in this binder before deleting it.');
+  if (book.transactions.some((transaction) => transaction.binderId === binderId)) throw new Error('This binder has sale history. Undo the sales before deleting it.');
+  if (!book.binders.some((binder) => binder.id === binderId)) throw new Error('Binder not found.');
+  return { ...book, binders: book.binders.filter((binder) => binder.id !== binderId) };
+}
+
+export function removeCard(book, cardId) {
+  if (!book.cards.some((card) => card.id === cardId)) throw new Error('Card not found.');
+  return {
+    ...book,
+    cards: book.cards.filter((card) => card.id !== cardId),
+    transactions: book.transactions.filter((transaction) => transaction.cardId !== cardId)
+  };
+}
+
 export const PORTFOLIO_RANGES = ['1D', '1W', '1M', '1Y', '5Y', '10Y'];
 
 export function portfolioTotals(book) {

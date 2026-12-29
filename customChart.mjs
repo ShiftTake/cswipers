@@ -19,10 +19,19 @@ export function createCustomChartGeometry(points, width = 800, height = 220) {
 
   const usableWidth = width - left - right;
   const usableHeight = height - top - bottom;
-  const coordinates = values.map((value, index) => ({
-    x: points.length === 1 ? left + usableWidth / 2 : left + (index / (points.length - 1)) * usableWidth,
-    y: top + ((maximum - value) / (maximum - minimum)) * usableHeight,
-  }));
+  const times = points.map((point) => Date.parse(point.date));
+  const validTimes = times.every((time) => Number.isFinite(time));
+  const minimumTime = validTimes ? Math.min(...times) : 0;
+  const maximumTime = validTimes ? Math.max(...times) : 0;
+  const coordinates = values.map((value, index) => {
+    const timeRatio = validTimes && minimumTime !== maximumTime
+      ? (times[index] - minimumTime) / (maximumTime - minimumTime)
+      : points.length === 1 ? 0.5 : index / (points.length - 1);
+    return {
+      x: points.length === 1 ? left + usableWidth / 2 : left + timeRatio * usableWidth,
+      y: top + ((maximum - value) / (maximum - minimum)) * usableHeight,
+    };
+  });
   const linePath = coordinates.map((point, index) => `${index ? 'L' : 'M'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ');
   const areaPath = coordinates.length
     ? `${linePath} L ${coordinates.at(-1).x.toFixed(2)} ${(height - bottom).toFixed(2)} L ${coordinates[0].x.toFixed(2)} ${(height - bottom).toFixed(2)} Z`

@@ -26,12 +26,16 @@ export default function BankrollPortfolio({ book, requestSummary, premium, canCh
   const gradientId = `br-chart-fill-${period.growth < 0 ? 'loss' : 'gain'}`;
 
   function exploreChart(event) {
-    const bounds = event.currentTarget.getBoundingRect?.() || event.currentTarget.getBoundingClientRect();
+    const bounds = event.currentTarget.getBoundingClientRect();
     if (!period.points.length) return;
-    const x = event.clientX - bounds.left;
-    const normalized = Math.max(0, Math.min(1, x / bounds.width));
-    const index = period.points.length === 1 ? 0 : Math.round(normalized * (period.points.length - 1));
-    setHoverIndex(index);
+    const chartX = Math.max(0, Math.min(chart.width, ((event.clientX - bounds.left) / bounds.width) * chart.width));
+    let nearestIndex = 0;
+    let nearestDistance = Number.POSITIVE_INFINITY;
+    chart.coordinates.forEach((point, index) => {
+      const distance = Math.abs(point.x - chartX);
+      if (distance < nearestDistance) { nearestDistance = distance; nearestIndex = index; }
+    });
+    setHoverIndex(nearestIndex);
   }
 
   function clearHover() {

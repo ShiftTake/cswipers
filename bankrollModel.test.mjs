@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cents, newBook, readBook, recordSale, saleTotals, summarize, portfolioTotals, snapshotPortfolio, portfolioRange, portfolioInsightContext, PORTFOLIO_RANGES } from './bankrollModel.mjs';
+import { cents, newBook, readBook, recordSale, renameBinder, removeBinder, removeCard, saleTotals, summarize, portfolioTotals, snapshotPortfolio, portfolioRange, portfolioInsightContext, PORTFOLIO_RANGES } from './bankrollModel.mjs';
 
 const card = { id: 'card', binderId: 'binder', name: 'Charizard', cost: 10000, expenses: 1500, estimated: 18000, image: '' };
 const book = () => ({ ...newBook(), binders: [{ id: 'binder', name: 'Pokemon' }], cards: [{ ...card }] });
@@ -138,4 +138,24 @@ test('card-level history rejects invalid or inconsistent valuations', () => {
   const tracked = snapshotPortfolio(book(), '2026-12-01T12:00:00.000Z');
   tracked.portfolioHistory[0].cards[0].value += 1;
   assert.throws(() => readBook(JSON.stringify(tracked)), /card valuation history/);
+});
+
+test('binder can be renamed and only empty binders can be removed', () => {
+  const initial = book();
+  const renamed = renameBinder(initial, 'binder', 'JoJo');
+  assert.equal(renamed.binders[0].name, 'JoJo');
+  assert.throws(() => removeBinder(renamed, 'binder'), /delete the cards/);
+  const empty = renameBinder({ ...initial, cards: [] }, 'binder', 'JoJo');
+  const removed = removeBinder(empty, 'binder');
+  assert.equal(removed.binders.length, 0);
+});
+
+test('card can be removed with its sale history', () => {
+  const initial = book();
+  const removed = removeCard(initial, 'card');
+  assert.equal(removed.cards.length, 0);
+  assert.equal(removed.binders.length, 1);
+  const sold = recordSale(initial, 'card', '150', '10', 'profit');
+  const removedSold = removeCard(sold, 'card');
+  assert.equal(removedSold.transactions.length, 0);
 });
