@@ -1,8 +1,8 @@
 {
-  "appId": "com.cardswipers.app",
-  "appName": "CardSwipers",
-  "webDir": "dist",
+  "appId": "com.cardswipers.csbankroll",
+  "appName": "CSBankroll",
+  "webDir": "dist-csbankroll",
   "server": {
-    "iosScheme": "https"
+    "iosScheme": "capacitor"
   }
 }

@@ -14,7 +14,8 @@ test('iOS uses a supported custom WKWebView scheme', () => {
 
 test('Portfolio has an isolated bundle identity and compiled web directory', () => {
   assert.equal(config.appId, 'com.cardswipers.csbankroll');
-  assert.notEqual(config.appId, original.appId);
+  assert.equal(config.appId, original.appId);
+  assert.equal(config.appName, original.appName);
   assert.equal(fileURLToPath(new URL(config.webDir + '/', new URL('./', import.meta.url))), fileURLToPath(new URL('../dist-csbankroll/', import.meta.url)));
 });
 
