@@ -268,3 +268,7 @@ select option { background: #181818; color: #fff; }
 .br-binder-actions { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 14px; }
 .br-danger-action { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #713344; border-radius: 6px; background: #221116; color: #fda4af; padding: 10px 12px; font-size: 12px; }
 .br-card-details > .br-danger-action { margin-top: 10px; }
+.br-first-run { min-height: 420px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; max-width: 520px; margin: 0 auto; padding: 48px 20px; }
+.br-first-run h2 { font-size: 26px; line-height: 1.25; margin: 6px 0 12px; }
+.br-first-run > p:not(.br-eyebrow) { max-width: 420px; color: #aaa; font-size: 13px; line-height: 1.7; margin: 0 0 24px; }
+.br-first-run > .br-primary { min-width: 220px; }
