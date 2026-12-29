@@ -991,13 +991,6 @@ export default function CardSwipersLanding() {
   const [showStartupSplash, setShowStartupSplash] = useState(isNativeApp);
   const [authError, setAuthError] = useState('');
   const [authInfo, setAuthInfo] = useState('');
-  const [waitlistForm, setWaitlistForm] = useState({
-    name: '',
-    email: '',
-    collectingFocus: 'sports',
-    lookingFor: 'trading'
-  });
-  const [waitlistStatus, setWaitlistStatus] = useState({ state: 'idle', message: '' });
   const [isAuthSubmitting, setIsAuthSubmitting] = useState(false);
   const [isSendingReset, setIsSendingReset] = useState(false);
   const [isGoogleRedirecting, setIsGoogleRedirecting] = useState(false);
@@ -5759,55 +5752,6 @@ export default function CardSwipersLanding() {
     }
   };
 
-  const handleHowItWorksClick = () => {
-    const scroll = () => {
-      const section = document.getElementById('how-it-works');
-      if (section) {
-        section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    };
-
-    if (currentTab !== 'landing') {
-      setCurrentTab('landing');
-      window.setTimeout(scroll, 50);
-      return;
-    }
-
-    scroll();
-  };
-
-  const handleWaitlistClick = () => {
-    const scroll = () => document.getElementById('waitlist')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    if (currentTab !== 'landing') {
-      setCurrentTab('landing');
-      window.setTimeout(scroll, 50);
-      return;
-    }
-    scroll();
-  };
-
-  const handleWaitlistSubmit = async (event) => {
-    event.preventDefault();
-    if (!event.currentTarget.elements.launchConsent?.checked) { setWaitlistStatus({ state: 'error', message: 'Choose whether to receive launch updates before joining.' }); return; }
-    setWaitlistStatus({ state: 'submitting', message: '' });
-    try {
-      const response = await fetch('/api/waitlist', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...waitlistForm,
-          launchConsent: true,
-          website: event.currentTarget.elements.website.value
-        })
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.error || 'Could not join the waitlist. Please try again.');
-      setWaitlistStatus({ state: 'success', message: 'You’re on the list. We’ll be in touch when there’s news to share.' });
-    } catch (error) {
-      setWaitlistStatus({ state: 'error', message: error.message || 'Could not join the waitlist. Please try again.' });
-    }
-  };
-
   const isLandingScreen = currentTab === 'landing';
   const isAuthScreen = currentTab === 'auth';
   const isCreateClubScreen = currentTab === 'create-club';
@@ -6020,57 +5964,14 @@ export default function CardSwipersLanding() {
           <div className="flex items-center">
             {isLandingScreen && (
               <>
-                <nav className="hidden md:flex items-center gap-8 mr-8 text-sm text-neutral-300">
-                  <button type="button" onClick={handleHowItWorksClick} className="hover:text-white transition-colors">How It Works</button>
-                  <button type="button" onClick={handleWaitlistClick} className="hover:text-white transition-colors">Join Waitlist</button>
-                  <button type="button" onClick={() => setShowPrivacyPolicy(true)} className="hover:text-white transition-colors">Privacy & Disclosures</button>
+                <nav className="hidden md:flex items-center gap-6 mr-6 text-sm text-neutral-300">
+                  <a href="/portfolio/" className="hover:text-white transition-colors">Portfolio Tracker</a>
+                  <button type="button" onClick={() => setShowPrivacyPolicy(true)} className="hover:text-white transition-colors">Privacy</button>
                 </nav>
-                {!isAuthenticated ? (
-                  <div className="flex items-center gap-5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAuthMode('login');
-                        setAuthError('');
-                        setCurrentTab('auth');
-                      }}
-                      className="text-sm text-neutral-300 hover:text-white transition-colors"
-                    >
-                      Log In
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAuthMode('create');
-                        setAuthError('');
-                        setCurrentTab('auth');
-                      }}
-                      className="h-11 px-6 rounded-xl bg-gradient-to-b from-[#FF3040] to-[#D72638] hover:from-[#ff3f4d] hover:to-[#c92031] text-white text-sm font-semibold shadow-[0_10px_30px_rgba(215,38,56,0.35)] transition-all"
-                    >
-                      Trade Now
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await signOut(auth);
-                        setCurrentTab(isNativeApp ? 'auth' : 'landing');
-                      }}
-                      className="h-11 px-4 rounded-xl border border-white/20 bg-white/10 hover:bg-white/20 text-white text-sm font-semibold transition-colors"
-                    >
-                      Log Out
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setCurrentTab('onboarding')}
-                      className="h-11 px-6 rounded-xl bg-gradient-to-b from-[#FF3040] to-[#D72638] text-white text-sm font-semibold shadow-[0_10px_30px_rgba(215,38,56,0.35)]"
-                    >
-                      Enter App
-                    </button>
-                  </div>
-                )}
+                <div className="flex items-center gap-3">
+                  {isAuthenticated && <button type="button" onClick={() => setCurrentTab('onboarding')} className="hidden sm:inline-flex h-11 items-center px-4 text-sm text-neutral-300 hover:text-white">Marketplace</button>}
+                  <a href="/portfolio/" className="inline-flex h-11 items-center rounded-lg bg-gradient-to-b from-[#FF3040] to-[#D72638] px-5 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(215,38,56,0.25)] transition-colors hover:from-[#ff3f4d] hover:to-[#c92031]">Open Portfolio</a>
+                </div>
               </>
             )}
 
@@ -6229,10 +6130,10 @@ export default function CardSwipersLanding() {
             <section className="min-h-[calc(100vh-130px)] flex flex-col justify-center items-center text-center">
               <div className="w-full max-w-5xl">
                 <p className="text-[#F5C542] text-[13px] tracking-[0.18em] uppercase font-semibold">
-                  Built For Serious Collectors
+                  Card Portfolio Tracker
                 </p>
                 <h1 className="text-4xl sm:text-6xl font-bold tracking-[-0.04em] leading-[1.05] mt-8 text-[#F8F8F8] max-w-4xl mx-auto">
-                  Trade cards with people who match your goals.
+                  See how your card trading adds up.
                 </h1>
                 <div className="mt-10 max-w-5xl mx-auto">
                   <div className="relative rounded-3xl overflow-hidden border border-white/[0.07] shadow-[0_32px_80px_rgba(0,0,0,0.6)]">
@@ -6244,194 +6145,38 @@ export default function CardSwipersLanding() {
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0F1117]/60 via-transparent to-transparent" />
                     <div className="absolute bottom-5 left-1/2 -translate-x-1/2 text-center px-4">
                       <p className="text-xs text-white/50 tracking-widest uppercase font-medium">
-                        Illustrative Marketplace Artwork
+                        Illustrative Card Collection Artwork
                       </p>
                     </div>
                   </div>
                 </div>
                 <p className="text-base sm:text-lg text-neutral-300 mt-8 max-w-2xl mx-auto leading-relaxed font-normal">
-                  Match with active collectors, chat instantly, and close trades with clear listing details.
+                  Track what you paid, record expenses and sale prices, and follow your portfolio value and realized results over time.
                 </p>
 
-                <div className="mt-10 flex items-center justify-center">
-                  {authLoading ? (
-                    <button
-                      type="button"
-                      className="h-11 px-6 rounded-xl bg-neutral-700 text-neutral-200 text-sm font-semibold cursor-default"
-                    >
-                      Checking session...
-                    </button>
-                  ) : isAuthenticated ? (
-                    <button
-                      type="button"
-                      onClick={() => setCurrentTab('onboarding')}
-                      className="h-11 px-6 rounded-xl bg-gradient-to-b from-[#FF3040] to-[#D72638] hover:from-[#ff3f4d] hover:to-[#c92031] text-white text-sm font-semibold shadow-[0_10px_30px_rgba(215,38,56,0.35)] transition-all"
-                    >
-                      Enter App
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAuthMode('create');
-                        setAuthError('');
-                        setCurrentTab('auth');
-                      }}
-                      className="h-11 px-6 rounded-xl bg-gradient-to-b from-[#FF3040] to-[#D72638] hover:from-[#ff3f4d] hover:to-[#c92031] text-white text-sm font-semibold shadow-[0_10px_30px_rgba(215,38,56,0.35)] transition-all"
-                    >
-                      Trade Now
-                    </button>
-                  )}
+                <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+                  <a href="/portfolio/" className="inline-flex h-12 items-center rounded-lg bg-gradient-to-b from-[#FF3040] to-[#D72638] px-6 text-sm font-semibold text-white shadow-[0_10px_30px_rgba(215,38,56,0.3)] transition-colors hover:from-[#ff3f4d] hover:to-[#c92031]">Open Card Portfolio</a>
+                  <button type="button" onClick={() => setShowPrivacyPolicy(true)} className="min-h-11 px-4 text-sm text-neutral-300 underline underline-offset-4 hover:text-white">Privacy & Disclosures</button>
                 </div>
 
-                <p className="text-sm text-neutral-400 mt-8">
-                  Card trading fundamentals: Condition • Rarity • Demand • Liquidity
-                </p>
-
-                <div className="mt-12 grid grid-cols-1 sm:grid-cols-3 gap-8 max-w-4xl mx-auto text-left sm:text-center">
-                  <div className="bg-white/[0.02] border border-white/[0.08] rounded-2xl p-5">
-                    <p className="text-sm font-semibold tracking-wide text-[#F8F8F8]">Condition Drives Value</p>
-                    <p className="text-sm text-neutral-400 mt-2 leading-relaxed">
-                      Corners, surface, centering, and edges are the biggest pricing factors across most card categories.
-                    </p>
-                  </div>
-                  <div className="bg-white/[0.02] border border-white/[0.08] rounded-2xl p-5">
-                    <p className="text-sm font-semibold tracking-wide text-[#F8F8F8]">Comps Set Fair Pricing</p>
-                    <p className="text-sm text-neutral-400 mt-2 leading-relaxed">
-                      Recent sold listings are the most reliable baseline when evaluating trade value or sale price.
-                    </p>
-                  </div>
-                  <div className="bg-white/[0.02] border border-white/[0.08] rounded-2xl p-5">
-                    <p className="text-sm font-semibold tracking-wide text-[#F8F8F8]">Grading Improves Clarity</p>
-                    <p className="text-sm text-neutral-400 mt-2 leading-relaxed">
-                      Third-party grading helps standardize condition and can increase buyer confidence in higher-value deals.
-                    </p>
-                  </div>
-                </div>
+                <p className="mt-8 text-xs text-neutral-400">Manual card estimates • Recorded sale history • Portfolio performance over time</p>
               </div>
             </section>
 
-            <section id="waitlist" className="max-w-5xl mx-auto mt-16 py-12 sm:py-16 border-y border-white/10 scroll-mt-28">
-              <div className="grid gap-10 md:grid-cols-[0.9fr_1.1fr] md:items-center">
-                <div>
-                  <p className="text-[#F5C542] text-[12px] tracking-[0.18em] uppercase font-semibold">Early Access</p>
-                  <h2 className="text-3xl sm:text-4xl font-bold text-[#F8F8F8] mt-4">Be first in the trade.</h2>
-                  <p className="text-neutral-300 mt-4 max-w-md leading-relaxed">
-                    Join the CardSwipers waitlist for launch updates tailored to what you collect and how you trade.
-                  </p>
-                </div>
-
-                {waitlistStatus.state === 'success' ? (
-                  <div className="border border-emerald-400/30 bg-emerald-400/[0.07] p-6 sm:p-8" role="status">
-                    <p className="text-emerald-300 text-sm font-semibold">You’re on the list</p>
-                    <p className="text-white mt-2">{waitlistStatus.message}</p>
-                  </div>
-                ) : (
-                  <form onSubmit={handleWaitlistSubmit} className="grid gap-4 sm:grid-cols-2">
-                    <label className="grid gap-2 text-sm text-neutral-200">
-                      Name
-                      <input
-                        type="text"
-                        autoComplete="name"
-                        maxLength={100}
-                        required
-                        value={waitlistForm.name}
-                        onChange={(event) => setWaitlistForm({ ...waitlistForm, name: event.target.value })}
-                        className="h-12 min-w-0 border border-white/15 bg-white/[0.05] px-3 text-white outline-none focus:border-[#F5C542]"
-                      />
-                    </label>
-                    <label className="grid gap-2 text-sm text-neutral-200">
-                      Email
-                      <input
-                        type="email"
-                        autoComplete="email"
-                        maxLength={254}
-                        required
-                        value={waitlistForm.email}
-                        onChange={(event) => setWaitlistForm({ ...waitlistForm, email: event.target.value })}
-                        className="h-12 min-w-0 border border-white/15 bg-white/[0.05] px-3 text-white outline-none focus:border-[#F5C542]"
-                      />
-                    </label>
-                    <label className="grid gap-2 text-sm text-neutral-200">
-                      What do you collect?
-                      <select
-                        value={waitlistForm.collectingFocus}
-                        onChange={(event) => setWaitlistForm({ ...waitlistForm, collectingFocus: event.target.value })}
-                        className="h-12 min-w-0 border border-white/15 bg-[#151515] px-3 text-white outline-none focus:border-[#F5C542]"
-                      >
-                        <option value="sports">Sports cards</option>
-                        <option value="tcg">Pokémon / TCG</option>
-                        <option value="both">Both</option>
-                        <option value="other">Other</option>
-                      </select>
-                    </label>
-                    <label className="grid gap-2 text-sm text-neutral-200">
-                      What brings you here?
-                      <select
-                        value={waitlistForm.lookingFor}
-                        onChange={(event) => setWaitlistForm({ ...waitlistForm, lookingFor: event.target.value })}
-                        className="h-12 min-w-0 border border-white/15 bg-[#151515] px-3 text-white outline-none focus:border-[#F5C542]"
-                      >
-                        <option value="trading">Trading</option>
-                        <option value="buying">Buying</option>
-                        <option value="selling">Selling</option>
-                        <option value="all">A bit of everything</option>
-                      </select>
-                    </label>
-                    <input name="website" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[10000px]" />
-                    <label className="sm:col-span-2 flex items-start gap-3 text-xs text-neutral-300"><input type="checkbox" name="launchConsent" required className="mt-1 h-4 w-4" />I want CardSwipers launch and product-update emails. This is separate from optional analytics. Contact support to withdraw; an automated unsubscribe workflow still requires deployment verification.</label>
-                    <div className="sm:col-span-2 flex flex-col sm:flex-row sm:items-center gap-4 sm:justify-between pt-1">
-                      <p className="text-xs text-neutral-400 max-w-sm">Your name, email and collecting preferences go to our waitlist service for requested updates and abuse prevention. <a href="/privacy.html" target="_blank" rel="noreferrer" className="underline">Privacy and data choices</a></p>
-                      <button
-                        type="submit"
-                        disabled={waitlistStatus.state === 'submitting'}
-                        className="h-12 shrink-0 bg-[#F5C542] px-6 text-sm font-bold text-black transition-colors hover:bg-[#ffda63] disabled:cursor-wait disabled:opacity-60"
-                      >
-                        {waitlistStatus.state === 'submitting' ? 'Joining...' : 'Join the waitlist'}
-                      </button>
-                    </div>
-                    {waitlistStatus.state === 'error' && (
-                      <p className="sm:col-span-2 text-sm text-rose-300" role="alert">{waitlistStatus.message}</p>
-                    )}
-                  </form>
-                )}
-              </div>
-            </section>
-
-            <section id="how-it-works" className="max-w-5xl mx-auto pt-20 pb-10 scroll-mt-28">
+            <section className="max-w-5xl mx-auto pt-14 pb-10 border-t border-white/10">
               <div className="text-center">
-                <p className="text-[#F5C542] text-[12px] tracking-[0.18em] uppercase font-semibold">How It Works</p>
-                <h2 className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#F8F8F8] mt-4">
-                  Three steps to exploring a trade.
-                </h2>
-                <p className="text-neutral-300 mt-4 max-w-2xl mx-auto">
-                  Discover other collectors, discuss trade details, and review offers. Availability, card values, and outcomes vary.
-                </p>
+                <p className="text-[#F5C542] text-[12px] tracking-[0.18em] uppercase font-semibold">A clearer view of your collection</p>
+                <h2 className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#F8F8F8] mt-4">From purchase to portfolio performance.</h2>
+                <p className="text-neutral-300 mt-4 max-w-2xl mx-auto">Keep your card costs, estimates, expenses and sales history together, then see how your recorded results change over time.</p>
               </div>
 
-              <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-5">
-                <div className="bg-white/[0.03] border border-white/[0.08] rounded-2xl p-6 text-left">
-                  <p className="text-[#F5C542] text-xs font-semibold tracking-widest">01</p>
-                  <h3 className="text-lg font-semibold mt-3">Swipe Active Listings</h3>
-                  <p className="text-sm text-neutral-300 mt-2 leading-relaxed">
-                    Browse collector cards in your categories and swipe based on condition, value, and trade fit.
-                  </p>
-                </div>
-                <div className="bg-white/[0.03] border border-white/[0.08] rounded-2xl p-6 text-left">
-                  <p className="text-[#F5C542] text-xs font-semibold tracking-widest">02</p>
-                  <h3 className="text-lg font-semibold mt-3">Chat Instantly</h3>
-                  <p className="text-sm text-neutral-300 mt-2 leading-relaxed">
-                    Start direct trade conversations with matched collectors and discuss the details at your own pace.
-                  </p>
-                </div>
-                <div className="bg-white/[0.03] border border-white/[0.08] rounded-2xl p-6 text-left">
-                  <p className="text-[#F5C542] text-xs font-semibold tracking-widest">03</p>
-                  <h3 className="text-lg font-semibold mt-3">Review Your Options</h3>
-                  <p className="text-sm text-neutral-300 mt-2 leading-relaxed">
-                    Compare offers, review binders, and execute trades confidently with transparent collector context.
-                  </p>
-                </div>
+              <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-8 border-y border-white/10 py-8 text-left">
+                <div><h3 className="text-base font-semibold text-white">Card binders</h3><p className="mt-2 text-sm leading-relaxed text-neutral-400">Organize your collection and keep purchase cost, additional expenses, notes and your own estimated value with each card.</p></div>
+                <div><h3 className="text-base font-semibold text-white">Sales history</h3><p className="mt-2 text-sm leading-relaxed text-neutral-400">Record sale price and selling expenses to see net profit or loss for each completed sale.</p></div>
+                <div><h3 className="text-base font-semibold text-white">Results over time</h3><p className="mt-2 text-sm leading-relaxed text-neutral-400">Review portfolio-value history and compare recorded changes across days, weeks, months and years.</p></div>
               </div>
+
+              <div className="mt-10 text-center"><a href="/portfolio/" className="inline-flex min-h-12 items-center rounded-lg bg-gradient-to-b from-[#FF3040] to-[#D72638] px-6 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(215,38,56,0.25)] hover:from-[#ff3f4d] hover:to-[#c92031]">Open Card Portfolio</a><p className="mt-3 text-xs text-neutral-500">Portfolio estimates are manually entered and are not live market prices or guaranteed returns.</p></div>
 
               <div className="text-center pt-10">
                 <button

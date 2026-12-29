@@ -5,9 +5,16 @@ not an attestation of live settings. Processing may occur only after a provider 
 configured or a user invokes a feature. No cloud data, cookies from an actual
 production domain, vendor console, or executed DPA was inspected.
 
+**Public-site boundary:** the production root build is a static Card Portfolio
+iPhone-app showcase, FAQ and disclosures page. It has no browser login, Portfolio
+web app, waitlist, upload or marketplace chat. The separate iOS app and separately
+hosted admin/legacy services have different collection surfaces below; do not
+attribute those app/backend flows to the public showcase bundle.
+
 | Surface | Fields / technical data | Purpose / destination | Retention / controls | Exact source paths |
 |---|---|---|---|---|
-| Landing waitlist | Name, email, collectingFocus, lookingFor; explicit launchConsent; consent wording/version/time; honeypot | Firebase function writes `waitlist`; request IP used for process-local rate limiting; hosting may log metadata | New records preserve explicit consent. Duplicate legacy records are not retroactively labeled consented. No auto-delete/unsubscribe scheduler is proven. | `CardSwipersLanding.jsx`, `functions/index.js` (`joinWaitlist`), `functions/rateLimiter.js` |
+| **Public display website** | No account, waitlist, upload, portfolio entry, or user prompt is submitted by this root build. Hosting receives request IP/headers/URL; Google Fonts receives font requests. | Static showcase and FAQ, with links to privacy and the planned iPhone app | No portfolio or account state is saved by this page. Hosting/font-provider logs and regions remain infrastructure-specific. | `showcase-main.jsx`, `CardSwipersShowcase.jsx`, `index.html`, `showcase.css` |
+| Legacy waitlist records | Historic records may contain name, email and collecting interests | Existing Firestore collection; current showcase has no intake form or Hosting rewrite | Current source removes the handler/export. Any previously deployed direct function endpoint must be decommissioned in Firebase Functions. Existing records have no automatic deletion/unsubscribe schedule verified here. | `functions/index.js`, `firestore.rules`, `CARDSWIPERS_LANDING_AUDIT.md` |
 | Marketplace email signup/login/reset | Email, password submitted to Firebase Auth, display name/username; verification/provider identifiers | Authentication, account recovery and user profiles | Persistent Firebase session in IndexedDB/local storage; provider auth retention and deletion need console review | `firebase.js`, `CardSwipersLanding.jsx` |
 | Portfolio signup | Apple/Google identity credential, provider ID, name/email if supplied, E.164 phone and SMS code, or email/password fallback | Dedicated Firebase project; native Firebase auth plugin, Apple/Google, reCAPTCHA/APNs for phone as configured | IndexedDB session persistence; account-scoped device book; provider revocation/reauth deletion paths. No unauthenticated guest book is saved. | `bankrollIdentity.mjs`, `bankrollAuthPolicy.mjs`, `BankrollSignIn.jsx`, `BankrollAccounts.jsx` |
 | Portfolio records | Card names/photos/notes, costs, manual estimated values, acquisition costs, sales, binder IDs, valuation history | Device localStorage; optional user-generated JSON backup and native sharing | No portfolio cloud sync. Exported/shared copies cannot be recalled. Clearing/uninstall can erase device data. | `CSBankroll.jsx`, `bankrollModel.mjs`, `bankrollBackup.mjs` |

@@ -18,6 +18,12 @@
         { "key": "Referrer-Policy", "value": "no-referrer" },
         { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
       ] }],
+      "redirects": [
+        { "source": "/portfolio", "destination": "/", "type": 301 },
+        { "source": "/portfolio/**", "destination": "/", "type": 301 },
+        { "source": "/admin", "destination": "https://cardswipers-admin.web.app/", "type": 302 },
+        { "source": "/adminmanagement", "destination": "https://cardswipers-admin.web.app/", "type": 302 }
+      ],
       "rewrites": [
       { "source": "/privacy", "destination": "/privacy.html" },
       { "source": "/privacy-policy", "destination": "/privacy.html" },
@@ -28,18 +34,6 @@
       {
         "source": "/terms-of-service",
         "destination": "/terms.html"
-      },
-      {
-        "source": "/admin",
-        "destination": "/admin.html"
-      },
-      {
-        "source": "/adminmanagement",
-        "destination": "/adminmanagement.html"
-      },
-      {
-        "source": "/api/waitlist",
-        "function": "joinWaitlist"
       },
       {
         "source": "/create-payment-intent",

@@ -138,60 +138,6 @@ function normalizeCurrency(value) {
   return currency;
 }
 
-exports.joinWaitlist = onRequest(async (req, res) => {
-  setCorsHeaders(res);
-  if (assertMethod(req, ['POST']) === 'options') return res.status(204).send('');
-  if (req.method !== 'POST') return sendJson(res, 405, { error: 'Method not allowed.' });
-
-  try {
-    enforceRateLimit(req, null, { capacity: 5, refillPerSecond: 1 / 60 });
-    const name = String(req.body?.name || '').trim();
-    const email = String(req.body?.email || '').trim().toLowerCase();
-    const collectingFocus = String(req.body?.collectingFocus || '').trim();
-    const lookingFor = String(req.body?.lookingFor || '').trim();
-    const website = String(req.body?.website || '').trim();
-
-    if (website) return sendJson(res, 200, { ok: true });
-    if (req.body?.launchConsent !== true) return sendJson(res, 400, { error: 'Consent to launch updates is required to join this update list.' });
-    if (name.length < 2 || name.length > 100) return sendJson(res, 400, { error: 'Enter a name between 2 and 100 characters.' });
-    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return sendJson(res, 400, { error: 'Enter a valid email address.' });
-    }
-    if (!['sports', 'tcg', 'both', 'other'].includes(collectingFocus)) {
-      return sendJson(res, 400, { error: 'Choose a valid collecting category.' });
-    }
-    if (!['trading', 'buying', 'selling', 'all'].includes(lookingFor)) {
-      return sendJson(res, 400, { error: 'Choose a valid area of interest.' });
-    }
-
-    const entryId = crypto.createHash('sha256').update(email).digest('hex');
-    try {
-      await getDb().collection('waitlist').doc(entryId).create({
-        name,
-        email,
-        collectingFocus,
-        lookingFor,
-        source: 'web_landing',
-        launchConsent: true,
-        consentVersion: 'launch-updates-2026-12-22',
-        consentText: 'I want CardSwipers launch and product-update emails.',
-        consentRecordedAt: FieldValue.serverTimestamp(),
-        createdAt: FieldValue.serverTimestamp()
-      });
-    } catch (error) {
-      if (error.code !== 6 && error.code !== 'already-exists') throw error;
-    }
-
-    return sendJson(res, 200, { ok: true });
-  } catch (error) {
-    console.error('joinWaitlist failed:', error);
-    const statusCode = Number(error.statusCode) || 500;
-    return sendJson(res, statusCode, {
-      error: statusCode === 429 ? 'Too many requests. Please try again later.' : 'Could not join the waitlist. Please try again.'
-    });
-  }
-});
-
 function buildOrderId(value) {
   const cleaned = String(value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
   if (cleaned) {
