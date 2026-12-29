@@ -35,10 +35,7 @@ The Portfolio bottom tab opens **Card Portfolio Value**, with the chart, recorde
 portfolio history, and **Ask Card CS**. Binder creation and card management live
 under the separate Binders tab; card details remain part of that navigation area.
 
-The Bankroll screen includes an interactive TradingView Lightweight Charts line
-chart with 1D, 1W, 1M, 1Y, 5Y, and 10Y ranges. Touch or hover shows the recorded
-value at that point; a keyboard-accessible history slider is also available.
-The portfolio total always covers all binders, independently of the binder filter.
+The Bankroll screen includes a custom local SVG line chart with 1D, 1W, 1M, 1Y, 5Y, and 10Y ranges. Touch or hover shows the recorded value at that point; a keyboard-accessible history slider is also available. The chart has no external chart-data or chart-library request. The portfolio total always covers all binders, independently of the binder filter.
 
 Portfolio value = active-card estimates + sale proceeds - selling expenses.
 Proceeds are assumed retained; this version has no cash withdrawal ledger.

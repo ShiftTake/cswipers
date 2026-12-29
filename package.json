@@ -6,7 +6,7 @@
     "dev": "vite --mode csbankroll --host 127.0.0.1 --port 5175 --strictPort",
     "csbankroll:dev": "vite --mode csbankroll --host 127.0.0.1 --port 5175 --strictPort",
     "csbankroll:build": "vite build --mode csbankroll",
-    "csbankroll:test": "node --test bankrollModel.test.mjs bankrollBackup.test.mjs bankrollAccess.test.mjs bankrollAuthPolicy.test.mjs functions/bankrollPolicy.test.js functions/bankrollSafety.test.js csbankroll/releaseConfig.test.mjs csbankroll/iosProject.test.mjs",
+    "csbankroll:test": "node --test bankrollModel.test.mjs bankrollBackup.test.mjs bankrollAccess.test.mjs bankrollAuthPolicy.test.mjs customChart.test.mjs functions/bankrollPolicy.test.js functions/bankrollSafety.test.js csbankroll/releaseConfig.test.mjs csbankroll/iosProject.test.mjs",
     "compliance:test": "node --test telemetryPolicy.test.mjs complianceConfig.test.mjs storagePolicy.test.mjs adminAuthority.test.mjs bankrollAccess.test.mjs functions/bankrollSafety.test.js functions/bankrollPolicy.test.js",
     "compliance:check": "node scripts/checkComplianceConfig.mjs",
     "csbankroll:validate": "npm run csbankroll:test && npm run csbankroll:build && node scripts/checkCSBankrollBuild.mjs",
@@ -56,7 +56,6 @@
     "@stripe/react-stripe-js": "^3.7.0",
     "@stripe/stripe-js": "^7.8.0",
     "firebase": "^12.15.0",
-    "lightweight-charts": "^5.4.0",
     "lucide-react": "^1.55.0",
     "react": "^19.1.1",
     "react-dom": "^19.1.1"
