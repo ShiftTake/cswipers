@@ -3,12 +3,12 @@
 Status legend: `[ ]` not started, `[~]` in progress, `[x]` complete.
 
 ## 1. Stabilize and commit the source
-- [ ] Commit custom chart replacement and documentation updates
-- [ ] Push the branch to GitHub
-- [ ] Confirm the working source state is reproducible
+- [x] Commit custom chart replacement and documentation updates
+- [x] Push the branch to GitHub
+- [x] Confirm the working source state is reproducible
 
 ## 2. Configure production environment variables
-- [ ] Create `.env.csbankroll` from `.env.csbankroll.example`
+- [~] Create `.env.csbankroll` from `.env.csbankroll.example` — local `.env.csbankroll.local` prepared
 - [ ] Set dedicated Firebase public configuration
 - [ ] Set public production API URL
 - [ ] Set public RevenueCat iOS SDK key
