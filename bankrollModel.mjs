@@ -31,6 +31,20 @@ export function recordSale(book, cardId, price, expenses, intent, date = new Dat
   };
 }
 
+export function undoSale(book, transactionId) {
+  const transaction = book.transactions.find((item) => item.id === transactionId);
+  if (!transaction) throw new Error('Sale not found.');
+  const card = book.cards.find((item) => item.id === transaction.cardId);
+  if (!card?.soldAt) throw new Error('This card is not currently sold.');
+  const activeCard = { ...card };
+  delete activeCard.soldAt;
+  return {
+    ...book,
+    cards: book.cards.map((item) => item.id === card.id ? activeCard : item),
+    transactions: book.transactions.filter((item) => item.id !== transactionId)
+  };
+}
+
 export function summarize(book, binderId) {
   const cards = book.cards.filter((card) => !card.soldAt && (!binderId || card.binderId === binderId));
   const transactions = book.transactions.filter((item) => !binderId || item.binderId === binderId);

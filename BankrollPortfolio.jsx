@@ -71,7 +71,6 @@ export default function BankrollPortfolio({ book, requestSummary, premium, canCh
         {hoverPoint && hovered && <><line x1={hoverPoint.x} x2={hoverPoint.x} y1={chart.top} y2={chart.height - chart.bottom} stroke="#777777" strokeWidth="1" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" /><circle cx={hoverPoint.x} cy={hoverPoint.y} r="5" fill={color} stroke="#080808" strokeWidth="3" /></>}
       </svg>
     </div>
-    <label className="br-chart-explore">Explore portfolio history<input type="range" min="0" max={Math.max(0, period.points.length - 1)} step="1" value={hoverIndex ?? period.points.length - 1} aria-valuetext={`${pointDate(shown.date)}, ${money(shown.value)}`} onChange={(event) => setHoverIndex(Number(event.target.value))} onBlur={clearHover} /></label>
     <div className="br-portfolio-axis" aria-hidden="true"><span>{new Date(period.start).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: ['5Y', '10Y'].includes(range) ? 'numeric' : undefined })}</span><span>Now</span></div>
     <div className="br-portfolio-ranges" role="group" aria-label="Portfolio time range">{PORTFOLIO_RANGES.map((value) => <button key={value} aria-label={rangeNames[value]} aria-pressed={range === value} onClick={() => { clearHover(); setRange(value); }}>{value}</button>)}</div>
     <div className="br-portfolio-breakdown"><div><span>Card value</span><strong>{money(totals.holdings)}</strong></div><div><span>Net sale proceeds</span><strong>{money(totals.proceeds)}</strong></div></div>

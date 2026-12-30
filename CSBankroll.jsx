@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowDownLeft, ArrowLeft, ArrowUp, ArrowUpRight, BookOpen, Check, ChevronLeft, ChevronRight, Crown, Download, ImagePlus, LayoutGrid, Pencil, Plus, ReceiptText, RotateCcw, Trash2, Upload, UserRound, Wallet, X } from 'lucide-react';
-import { cents, newBook, readBook, recordSale, removeBinder, removeCard, renameBinder, saleTotals, snapshotPortfolio, STORAGE_KEY, summarize } from './bankrollModel.mjs';
+import { cents, newBook, readBook, recordSale, removeBinder, removeCard, renameBinder, saleTotals, snapshotPortfolio, STORAGE_KEY, summarize, undoSale } from './bankrollModel.mjs';
 import BankrollPortfolio from './BankrollPortfolio.jsx';
 import { Capacitor } from '@capacitor/core';
 import { shareNativeBackup } from './bankrollBackup.mjs';
@@ -198,9 +198,11 @@ export default function CSBankroll({ account, premium = false, freeChatsUsed = 0
             if (commit(removeCard(book, modal.card.id), 'Card deleted.')) { setSelectedId(''); setTab('cards'); close(); }
           } else if (modal.type === 'sale') {
             const { card, price, expenses, intent } = modal;
-            if (commit(recordSale(book, card, price, expenses, intent === 'profit'), `Sale booked: ${intent === 'profit' ? 'profit' : 'loss'}`)) { setSelectedId(''); setTab('cards'); close(); }
+            if (commit(recordSale(book, card.id, price, expenses, intent === 'profit'), `Sale booked: ${intent === 'profit' ? 'profit' : 'loss'}`)) { setSelectedId(''); setTab('cards'); close(); }
           } else if (modal.type === 'restore') {
             if (commit({ ...book, ...modal.book }, 'Backup restored.')) { setBinderId(''); close(); }
+          } else if (modal.type === 'undo') {
+            if (commit(undoSale(book, modal.transaction.id), 'Sale undone. Card returned to its binder.')) { setSelectedId(modal.transaction.cardId); setTab('cards'); close(); }
           }
         } catch (failure) { setError(failure.message); }
       }}>

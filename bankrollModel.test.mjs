@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cents, newBook, readBook, recordSale, renameBinder, removeBinder, removeCard, saleTotals, summarize, portfolioTotals, snapshotPortfolio, portfolioRange, portfolioInsightContext, PORTFOLIO_RANGES } from './bankrollModel.mjs';
+import { cents, newBook, readBook, recordSale, renameBinder, removeBinder, removeCard, undoSale, saleTotals, summarize, portfolioTotals, snapshotPortfolio, portfolioRange, portfolioInsightContext, PORTFOLIO_RANGES } from './bankrollModel.mjs';
 
 const card = { id: 'card', binderId: 'binder', name: 'Charizard', cost: 10000, expenses: 1500, estimated: 18000, image: '' };
 const book = () => ({ ...newBook(), binders: [{ id: 'binder', name: 'Pokemon' }], cards: [{ ...card }] });
@@ -158,4 +158,16 @@ test('card can be removed with its sale history', () => {
   const sold = recordSale(initial, 'card', '150', '10', 'profit');
   const removedSold = removeCard(sold, 'card');
   assert.equal(removedSold.transactions.length, 0);
+});
+
+test('undo sale restores inventory and reverses realized profit', () => {
+  const initial = book();
+  const sold = recordSale(initial, 'card', '150', '10', 'profit');
+  const undone = undoSale(sold, sold.transactions[0].id);
+  assert.equal(undone.cards[0].soldAt, undefined);
+  assert.equal(undone.transactions.length, 0);
+  assert.equal(summarize(undone).count, 1);
+  assert.equal(summarize(undone).realized, 0);
+  assert.equal(portfolioTotals(undone).value, 18000);
+  assert.throws(() => undoSale(undone, 'missing'), /Sale not found/);
 });
