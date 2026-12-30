@@ -7,6 +7,12 @@ import { accountStorageKey, chatUsageKey, readChatUsage } from './bankrollAccess
 import { primaryProvider, signInMethods } from './bankrollAuthPolicy.mjs';
 import BankrollSignIn from './BankrollSignIn.jsx';
 
+const demoMode = new URLSearchParams(window.location.search).get('demo') === '1' || (!identityConfigured && ['localhost', '127.0.0.1'].includes(window.location.hostname));
+const demoAccount = demoMode ? {
+  uid: 'local-demo', demo: true, displayName: 'Local Demo Collector', email: 'demo@local.test', phoneNumber: null,
+  emailVerified: true, isAnonymous: false, providerData: [{ providerId: 'password' }], getIdToken: async () => 'local-demo-token'
+} : null;
+
 export function PremiumPanel({ premium, monthly, pending, error, onPurchase, onRestore, onClose }) {
   const price = monthly?.product?.priceString || '$20.00';
   return <section className="br-premium-panel"><div className="br-premium-symbol"><Crown size={30} /></div><p className="br-eyebrow">PORTFOLIO PREMIUM</p><h2>{premium ? 'Your collection, without limits.' : 'More room for your collection.'}</h2><p className="br-premium-price">{price}<span> / month</span></p><ul><li><Check size={17} />Unlimited stored cards</li><li><Check size={17} />Unlimited card value tracking</li><li><Check size={17} />Unlimited transaction tracking</li><li><Check size={17} />Ask Card CS portfolio conversations</li></ul><p className="br-muted">Free includes 20 stored cards and one Card CS conversation.</p>{premium ? <p className="br-green">Premium is active.</p> : <button className="br-primary" disabled={pending || !monthly} onClick={onPurchase}><Crown size={17} />{pending ? 'Please wait...' : monthly ? `Subscribe for ${price}/month` : 'Subscriptions coming soon'}</button>}<button className="br-text-action" disabled={pending} onClick={onRestore}><RefreshCw size={15} />Restore purchases</button>{error && <p className="br-red" role="alert">{error}</p>}<p className="br-billing-disclosure">Payment is charged to your Apple Account. Renews monthly unless canceled at least 24 hours before renewal. Manage or cancel in App Store subscriptions.</p><div className="br-legal-links"><a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noreferrer">Terms</a>{import.meta.env.VITE_BANKROLL_PRIVACY_URL && <a href={import.meta.env.VITE_BANKROLL_PRIVACY_URL} target="_blank" rel="noreferrer">Privacy</a>}<a href="https://apps.apple.com/account/subscriptions" target="_blank" rel="noreferrer">Manage subscription</a></div>{onClose && <button className="br-text-action" onClick={onClose}>Continue with Free</button>}</section>;
@@ -20,11 +26,11 @@ export function AccountPage({ account, premium, freeChatsUsed, cardCount, onUpgr
   const methodNames = { 'apple.com': 'Apple', 'google.com': 'Google', phone: 'Text', password: 'Email' };
   const methods = signInMethods(account).map((method) => methodNames[method]).join(', ');
   return <section className="br-account-page">
-    <div className="br-account-identity"><div><UserRound size={26} /></div><h2>{account.displayName || 'Collector'}</h2><p>{account.email || account.phoneNumber}</p>{methods && <p className="br-muted">Sign-in method: {methods}</p>}</div>
+    <div className="br-account-identity"><div><UserRound size={26} /></div><h2>{account.displayName || 'Collector'}</h2>{account.demo && <p className="br-demo-badge">LOCAL DEMO ACCOUNT</p>}<p>{account.email || account.phoneNumber}</p>{methods && <p className="br-muted">Sign-in method: {methods}</p>}</div>
     <div className="br-account-plan"><div><span className="br-eyebrow">YOUR PLAN</span><h2>{premium ? 'Premium' : 'Free'}</h2></div><Crown size={24} /><div className="br-plan-usage"><span>{cardCount} {premium ? 'cards stored' : '/ 20 cards stored'}</span><span>{premium ? 'Card CS included' : freeChatsUsed ? 'Free conversation used' : '1 free Card CS conversation'}</span></div>{!premium && <button className="br-primary" onClick={onUpgrade}>Explore Premium<ArrowRight size={16} /></button>}</div>
     {(account.email || account.phoneNumber) && <div className="br-account-status"><ShieldCheck size={17} /><span>{account.email ? account.emailVerified ? 'Email verified' : 'Email verification required for Card CS' : 'Phone verified'}</span></div>}
-    {account.email && !account.emailVerified && <button className="br-account-action" onClick={async () => { try { await verifyAccountEmail(); setMessage('Verification email sent. Sign in again after verifying.'); } catch (failure) { setMessage(accountError(failure)); } }}><Mail size={18} />Send verification email</button>}
-    {provider === 'password' && <button className="br-account-action" onClick={async () => { try { await resetAccountPassword(account.email); setMessage('Password reset email sent.'); } catch (failure) { setMessage(accountError(failure)); } }}><KeyRound size={18} />Reset password</button>}
+    {account.email && !account.emailVerified && !account.demo && <button className="br-account-action" onClick={async () => { try { await verifyAccountEmail(); setMessage('Verification email sent. Sign in again after verifying.'); } catch (failure) { setMessage(accountError(failure)); } }}><Mail size={18} />Send verification email</button>}
+    {provider === 'password' && !account.demo && <button className="br-account-action" onClick={async () => { try { await resetAccountPassword(account.email); setMessage('Password reset email sent.'); } catch (failure) { setMessage(accountError(failure)); } }}><KeyRound size={18} />Reset password</button>}
     <button className="br-account-action" disabled={pending} onClick={onRestore}><RefreshCw size={18} />Restore purchases</button>
     <a className="br-account-action" href="https://apps.apple.com/account/subscriptions" target="_blank" rel="noreferrer"><Crown size={18} />Manage or cancel Apple subscription</a>
     {message && <p role="status" className="br-muted">{message}</p>}
@@ -43,23 +49,23 @@ export function AccountPage({ account, premium, freeChatsUsed, cardCount, onUpgr
 }
 
 export default function BankrollAccounts() {
-  const [account, setAccount] = useState(null);
+  const [account, setAccount] = useState(demoAccount);
   const activeAccount = useRef(null);
   activeAccount.current = account?.uid;
-  const [loading, setLoading] = useState(identityConfigured);
+  const [loading, setLoading] = useState(demoMode ? false : identityConfigured);
   const [showSignup, setShowSignup] = useState(false);
   const [access, setAccess] = useState({ premium: false, freeChatsUsed: 0 });
-  const [monthly, setMonthly] = useState(null);
+  const [monthly, setMonthly] = useState(demoMode ? { product: { identifier: 'local-demo-premium', priceString: '$20.00' } } : null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => {
-    if (!identityConfigured) return;
+    if (demoMode || !identityConfigured) return;
     try { return watchAccount((user) => { setAccess({ premium: false, freeChatsUsed: 0 }); setMonthly(null); setError(''); setAccount(user); setLoading(false); }, (failure) => { setError(accountError(failure)); setLoading(false); }); }
     catch (failure) { setError(accountError(failure)); setLoading(false); }
   }, []);
   useEffect(() => { if (account) setShowSignup(false); }, [account]);
   useEffect(() => {
-    if (!account) return;
+    if (demoMode || !account) return;
     let active = true;
     async function refresh() {
       let native = { premium: false, monthly: null };
@@ -79,12 +85,37 @@ export default function BankrollAccounts() {
     if (!userId) return;
     setPending(true); setError('');
     try {
+      if (demoMode) {
+        setAccess((current) => ({ ...current, premium: true }));
+        setMonthly({ product: { identifier: 'local-demo-premium', priceString: '$20.00' } });
+        return;
+      }
       const premium = restore ? await restorePremium() : await purchasePremium(monthly);
       if (activeAccount.current !== userId) return;
       setAccess((current) => ({ ...current, premium }));
       if (!premium) setError('No active Premium subscription was found.');
     } catch (failure) { if (!failure.userCancelled && activeAccount.current === userId) setError(accountError(failure)); }
     finally { setPending(false); }
+  }
+
+  if (demoMode) {
+    return <CSBankroll key="demo" account={demoAccount} premium={access.premium} freeChatsUsed={access.freeChatsUsed} monthly={monthly} accountPending={pending} accountError={error} onPurchase={() => billingAction(false)} onRestore={() => billingAction(true)} onLogout={async () => {
+      setAccess({ premium: false, freeChatsUsed: 0 });
+      setMonthly(null);
+      setAccount(null);
+    }} onDelete={async () => {
+      setAccess({ premium: false, freeChatsUsed: 0 });
+      setMonthly(null);
+      setAccount(null);
+    }} requestSummary={async (payload) => {
+      const used = access.premium ? access.freeChatsUsed : 1;
+      localStorage.setItem(chatUsageKey(account.uid), String(used));
+      setAccess((current) => ({ ...current, freeChatsUsed: used }));
+      return {
+        answer: `Demo summary: your ${payload.portfolio.range} portfolio context shows ${payload.portfolio.closingValue / 100} dollars in closing value with ${payload.portfolio.growth / 100} dollars of adjusted growth. This is a local demo response, not financial advice.`,
+        safetyResponse: false
+      };
+    }} />;
   }
 
   if (!account) return <><CSBankroll key="guest" account={{ uid: 'guest', guest: true }} onRequireAccount={() => setShowSignup(true)} />{showSignup && <BankrollSignIn restoring={loading} onClose={() => setShowSignup(false)} />}{error && showSignup && <p className="br-red br-auth-error" role="alert">{error}</p>}</>;

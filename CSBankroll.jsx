@@ -46,7 +46,24 @@ export default function CSBankroll({ account, premium = false, freeChatsUsed = 0
   const guest = Boolean(account.guest);
   const storageKey = accountStorageKey(account.uid);
   const [initial] = useState(() => {
-    try { const saved = guest ? null : localStorage.getItem(storageKey); return { book: snapshotPortfolio(saved ? readBook(saved) : newBook()) }; }
+    try {
+      const saved = guest ? null : localStorage.getItem(storageKey);
+      if (saved) return { book: snapshotPortfolio(readBook(saved)) };
+      if (account.demo) {
+        const demoBook = {
+          ...newBook(),
+          binders: [{ id: 'demo-binder', name: 'Starter Binder' }, { id: 'demo-binder-2', name: 'Sports Binder' }],
+          cards: [
+            { id: 'demo-card-1', binderId: 'demo-binder', name: '2018 Shohei Ohtani Rookie', cost: 8500, expenses: 500, estimated: 12500, image: '', notes: 'Local demo card', acquiredAt: '2026-11-10T12:00:00.000Z' },
+            { id: 'demo-card-2', binderId: 'demo-binder', name: '2023 Topps Chrome RC', cost: 4200, expenses: 300, estimated: 6800, image: '', notes: 'Local demo card', acquiredAt: '2026-12-01T12:00:00.000Z' },
+            { id: 'demo-card-3', binderId: 'demo-binder-2', name: '1999 Upper Deck Graded Card', cost: 12000, expenses: 800, estimated: 18000, image: '', notes: 'Local demo card', acquiredAt: '2026-10-15T12:00:00.000Z' }
+          ]
+        };
+        const withSale = recordSale(demoBook, 'demo-card-3', '60', '5', 'profit', '2026-12-28T12:00:00.000Z');
+        return { book: snapshotPortfolio(withSale, '2026-12-29T12:00:00.000Z') };
+      }
+      return { book: snapshotPortfolio(newBook()) };
+    }
     catch { return { book: newBook(), error: 'Your saved book could not be opened. Restore a backup to continue. Existing data has not been overwritten.' }; }
   });
   const [book, setBook] = useState(initial.book);
@@ -243,17 +260,14 @@ export default function CSBankroll({ account, premium = false, freeChatsUsed = 0
             <textarea maxLength={200} value={modal.notes} onChange={(event) => setModal((m) => ({ ...m, notes: event.target.value }))} />
           </label>
           <label className="br-image-upload"><span>Card image</span>
-            <button type="button" className="br-icon" onClick={async () => {
+            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={async (event) => {
+              const file = event.target.files?.[0];
+              if (!file) return;
               try {
-                const file = await window.showOpenFilePicker({ types: [{ description: 'Image files', accept: { 'image/*': ['.png', '.jpg', '.jpeg', '.webp'] } }] });
-                const imageFile = await file[0].getFile();
-                const image = await photoData(imageFile);
+                const image = await photoData(file);
                 setModal((m) => ({ ...m, image }));
-              } catch (failure) {
-                if (/cancel/i.test(failure.message || '')) return;
-                setError(failure.message);
-              }
-            }}><ImagePlus size={18} /></button>
+              } catch (failure) { setError(failure.message); }
+            }} />
           </label>
         </> : null}
         {modal.type === 'sale' ? <>

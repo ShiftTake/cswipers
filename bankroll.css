@@ -212,8 +212,10 @@ select option { background: #181818; color: #fff; }
 .br-transaction-profit span { display: block; color: var(--br-muted); font-size: 10px; margin-top: 5px; }
 .br-storage-note { text-align: center; color: #a4a4a4; font-size: 10px; padding: 30px 0 0; }
 .br-storage-note button { background: transparent; border: 0; color: #c3c3c3; text-decoration: underline; padding: 8px 2px; }
-.br-nav { display: flex; justify-content: center; flex-shrink: 0; background: #101010; border-top: 1px solid #303030; padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); width: 100vw; max-width: 100vw; padding-left: 0; padding-right: 0; }
-.br-nav button { width: 25vw; flex: 0 0 25vw; min-width: 0; }
+.br-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; max-width: 100%; padding: 6px 0 calc(6px + env(safe-area-inset-bottom)); }
+.br-nav button { width: 100%; flex: none; min-width: 0; }
+.br-nav button { min-height: 58px; }
+.br-nav span { font-size: 11px; }
 .br-nav button[aria-current] { color: var(--br-rose); }
 .br-nav span { font-size: 10px; font-weight: 600; }
 .br-alert, .br-notice { display: flex; align-items: center; gap: 12px; padding: 8px 14px; margin-bottom: 20px; border: 1px solid #4d3338; border-radius: 6px; color: #fda4af; font-size: 12px; }
